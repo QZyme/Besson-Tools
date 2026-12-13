@@ -12,16 +12,23 @@
       var STATS_URL_CDN = 'https://cdn.jsdelivr.net/gh/QZyme/dsh-besson-tools@main/lib/data/stats.json'
       var USAGE_URL = (function () { try { return new URL('api/dsh-besson-tools/usage', document.baseURI).toString() } catch (e) { return 'api/dsh-besson-tools/usage' } })()
 
+      // 主题变量：DSH 0.3 把配色 token 统一改名为 --dsw-alias-label-* / border-l* / bg-layer-*
+      // 这里按「0.3 新名 → 0.2 旧名 → 字面色值」三级回退，两个版本都能取到颜色。
+      var token = function (preferred, legacy, fallback) {
+        return legacy
+          ? 'var(' + preferred + ', var(' + legacy + ', ' + fallback + '))'
+          : 'var(' + preferred + ', ' + fallback + ')'
+      }
       var COLORS = {
-        text: 'var(--dsw-alias-text-primary, #1f2329)',
-        dim: 'var(--dsw-alias-text-secondary, #6b7280)',
-        border: 'var(--dsw-alias-border, rgba(0,0,0,.08))',
-        accent: 'var(--dsw-alias-brand-primary, #4f7cff)',
-        card: 'var(--dsw-alias-surface, rgba(255,255,255,.6))',
-        ok: 'var(--dsw-alias-success, #16a34a)',
-        warn: 'var(--dsw-alias-warning, #d97706)',
-        bar1: 'var(--dsw-alias-brand-primary, #4f7cff)',
-        bar2: 'var(--dsw-alias-brand-secondary, #7c5cff)',
+        text: token('--dsw-alias-label-primary', '--dsw-alias-text-primary', '#1f2329'),
+        dim: token('--dsw-alias-label-secondary', '--dsw-alias-text-secondary', '#6b7280'),
+        border: token('--dsw-alias-border-l1', '--dsw-alias-border', 'rgba(0,0,0,.08)'),
+        accent: token('--dsw-alias-brand-primary', null, '#4f7cff'),
+        card: token('--dsw-alias-bg-layer-1', '--dsw-alias-surface', 'rgba(255,255,255,.6)'),
+        ok: token('--dsw-alias-state-success-primary', '--dsw-alias-success', '#16a34a'),
+        warn: token('--dsw-alias-state-warn-primary', '--dsw-alias-warning', '#d97706'),
+        bar1: token('--dsw-alias-brand-primary', null, '#4f7cff'),
+        bar2: token('--dsw-alias-brand-secondary', '--dsw-alias-state-idle-primary', '#7c5cff'),
       }
 
       var S = {
@@ -71,7 +78,7 @@
         '跨版本迁移只改 Java 版本、不改映射与 API → 大面积编译错误',
       ]
 
-      var SNAP = { version: '2.4.3', synced: '2026-11-07', chapters: 212, standalone: 4, totalArticles: 217, siteFound: 217,
+      var SNAP = { version: '2.6.0', synced: '2026-12-13', chapters: 212, standalone: 4, totalArticles: 217, siteFound: 217,
         series: [
           { id: 'A', name: 'Fabric 1.20.1', chapters: 55 }, { id: 'B', name: 'Fabric 1.21.X', chapters: 57 },
           { id: 'C', name: 'Forge 1.20.1', chapters: 38 }, { id: 'D', name: 'NeoForge 1.21.1', chapters: 32 },

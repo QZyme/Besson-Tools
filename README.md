@@ -6,8 +6,8 @@
 [![site](https://img.shields.io/badge/site-Tomorrow--Land-0078d7)](https://beishanair.github.io/)
 
 > 北山Besson（BeiShan_Besson）Minecraft 模组开发教程站 [Tomorrow-Land](https://beishanair.github.io/) 的检索体系：
-> **DSH 技能（skill）· MCP 服务器（mcp）· DSH 插件（plugin）** 三件套（v2.4.2，适配 DeepSeek Harness 0.2.2-rc.1+）
-> 数据同步日期：**2026-11-07**（站点文章 217 篇全覆盖：章节 212 + 独立文章 4 + 总汇页 1）
+> **DSH 技能（skill）· MCP 服务器（mcp）· DSH 插件（plugin）** 三件套（v2.6.0，适配 DeepSeek Harness 0.3.0-rc.1+）
+> 数据同步日期：**2026-12-13**（站点文章 217 篇全覆盖：章节 212 + 独立文章 4 + 总汇页 1；标题按站点现状同步）
 > 站点：https://beishanair.github.io/ · 作者 B站：[@北山Besson](https://space.bilibili.com/489671468) · GitHub：[BeiShanair](https://github.com/BeiShanair)
 
 ## 目录结构
@@ -224,6 +224,7 @@ node tools/epic_skill.js          # 重新生成技能史诗章节（保留链�
 - 最新版本：MC 26.2（26.1.1/26.1.2 已发）；Fabric Loader 0.19.3；NeoForge 26.1 于 2026-03 适配
 
 ## 版本历史
+- **v2.6.0**：适配 DeepSeek Harness 0.3.0-rc.1——预设里 `dsh-tool-office` 已随 0.3 改名为 `dsh-tool-document`（否则「Besson 教程助手」预设组装失败）；`package.json` 增加 `engines.dsh: ^0.3.0-rc.1`；左栏面板主题变量改用 0.3 的 `--dsw-alias-label-* / border-l* / bg-layer-*`（保留旧名作回退，深浅色都能取到色）。站点数据复核（2026-12-13 实抓 217 篇，URL 集合与 v2.5 一致）：站点已把全部文章标题改成「标题 + 版本 + 加载器」形式，新增 `siteTitle` 字段保留站点原文，检索同时命中两者；修正 E 系列（Fabric 26.1）空缺元数据，应为缺 #9~#21（原数据误写为空）。MCP 修复 `--http` 模式二次 `server.connect()` 崩溃（SDK ≥1.x 只允许连接一个 transport）；`tools/plugin-test.mjs` 自建体检 fixture，不再依赖机器上残留的临时目录。
 - **v2.5.0**：插件包内置「Besson 教程助手」agent 预设（persona 工作流 + 11 工具集），**安装插件即自动出现**，无需手动改 profile；bundle patch 含预设定义（与本地同 id 预设重复时会自动跳过，不会重复注册）。
 - **v2.4.6**：plan/lookup 支持工程优先——`besson_tutorial_plan` 可传 `path`（工程目录自动识别系列）或 `series/loader/mcVersion`，主线不再按字母取 A；`besson_tutorial_lookup` 支持同样参数过滤/加权，count 区分标题直接命中与元数据命中（titleTotal/metaTotal）；主题词按章节标题打分（泛词不再误入）；MCP 同步 11 工具参数
 - **v2.4.5**：工具缺陷修复——工程体检兼容 ModDevGradle 模板清单（src/main/templates）并正确识别多入口主类；中文映射输出合法 JSON；检索评分改为标题优先（lookup/plan 命中更准）；fetch 清理代码块行号残留

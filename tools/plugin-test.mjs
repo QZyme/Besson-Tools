@@ -1,8 +1,32 @@
 // 插件 v2.0.0 全工具冒烟测试（模拟 DSH registry）
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// 自建工程体检 fixture（不依赖上一台机器的临时目录残留）
+const fixture = join(tmpdir(), 'fixture-neoforge');
+mkdirSync(join(fixture, 'src', 'main', 'resources', 'META-INF'), { recursive: true });
+mkdirSync(join(fixture, 'src', 'main', 'java', 'com', 'example', 'fixture'), { recursive: true });
+writeFileSync(join(fixture, 'gradle.properties'), 'minecraft_version=1.21.1\nneoforge_version=21.1.80\nmod_version=1.0.0\n', 'utf8');
+writeFileSync(
+  join(fixture, 'build.gradle'),
+  "plugins {\n    id 'net.neoforged.moddev' version '2.0.78'\n}\n\njava {\n    toolchain {\n        languageVersion = JavaLanguageVersion.of(21)\n    }\n}\n",
+  'utf8',
+);
+writeFileSync(
+  join(fixture, 'src', 'main', 'resources', 'META-INF', 'neoforge.mods.toml'),
+  'modLoader="javafml"\nloaderVersion="[1,)"\nlicense="MIT"\n[[mods]]\nmodId="fixture"\nversion="1.0.0"\ndisplayName="Fixture"\n',
+  'utf8',
+);
+writeFileSync(
+  join(fixture, 'src', 'main', 'java', 'com', 'example', 'fixture', 'FixtureMod.java'),
+  'package com.example.fixture;\n\nimport net.neoforged.fml.common.Mod;\n\n@Mod("fixture")\npublic class FixtureMod {\n}\n',
+  'utf8',
+);
+
 const mod = await import(pathToFileURL(repo + '/dsh-plugin/besson-tools.mjs').href);
 const registered = new Map();
 const ctx = { tools: { register: (def) => { registered.set(def.name, def); return () => registered.delete(def.name); } } };
@@ -49,6 +73,6 @@ check(map && map.ok === true && map.matched >= 1 && map.entries[0].zh.includes('
 const mapAll = await call('besson_mod_mapping', {});
 check(mapAll && mapAll.matched >= 20, 'mapping 全表 >= 20 条');
 check(mig.steps.length === 8 && mig.javaSteps === 'Java 17 → Java 21', 'migrate steps=' + mig.steps.length + ' java=' + mig.javaSteps);
-const proj = await call('besson_mod_project', { path: 'C:/Users/12899/AppData/Local/Temp/fixture-neoforge' });
+const proj = await call('besson_mod_project', { path: fixture });
 check(proj.matchedSeries && proj.matchedSeries.id === 'D' && proj.ok === true, 'project matched=' + (proj.matchedSeries && proj.matchedSeries.id));
 process.exitCode = fail ? 1 : 0;

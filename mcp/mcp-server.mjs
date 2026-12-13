@@ -1,4 +1,4 @@
-// 北山Besson 教程检索 MCP 服务器（v2.5.0 · 适配 DeepSeek Harness 0.2.2-rc.3）
+// 北山Besson 教程检索 MCP 服务器（v2.6.0 · 适配 DeepSeek Harness 0.3.0-rc.1）
 // 用法：
 //   stdio（默认）: node mcp-server.mjs
 //   HTTP        : node mcp-server.mjs --http   （环境变量 PORT，默认 3987）
@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const VERSION = '2.5.0';
+const VERSION = '2.6.0';
 
 // ── 数据加载 ──────────────────────────────────────────────────────────────
 function loadData() {
@@ -37,7 +37,7 @@ const DATA = loadData();
 const SITE = DATA.site || 'https://beishanair.github.io/';
 
 const JAVA = { A: 'Java 17', B: 'Java 21', C: 'Java 17', D: 'Java 21', E: 'Java 25', F: 'Java 25' };
-const GAPS = { A: [], B: ['54（本站无 #54）'], C: ['22-27（未发布）'], D: ['13-24（未发布）'], E: [], F: ['全系列待开'] };
+const GAPS = { A: [], B: ['54（本站无 #54）'], C: ['22-27（未发布）'], D: ['13-24（未发布）'], E: ['9-21（未发布）'], F: ['全系列待开'] };
 
 // 系列画像（compare / env / plan 共用；与 dsh-plugin 版一致）
 const SERIES_INFO = {
@@ -65,8 +65,8 @@ function buildSearchIndex() {
     for (const c of s.chapters || []) {
       items.push({
         kind: 'chapter', series: s.id, seriesName: s.name, loader: s.loader || '',
-        mc: s.mc || '', java: JAVA[s.id] || '', chapter: c.n, title: c.title, url: c.url,
-        haystack: [s.id, s.name, s.loader, s.mc, c.n, c.title].join(' ').toLowerCase(),
+        mc: s.mc || '', java: JAVA[s.id] || '', chapter: c.n, title: c.title, siteTitle: c.siteTitle || '', url: c.url,
+        haystack: [s.id, s.name, s.loader, s.mc, c.n, c.title, c.siteTitle || ''].join(' ').toLowerCase(),
       });
     }
   }
@@ -74,7 +74,7 @@ function buildSearchIndex() {
     items.push({
       kind: 'article', series: '', seriesName: '其他独立文章', loader: '', mc: '', java: '',
       chapter: '', title: a.title, url: a.url,
-      haystack: [a.title].join(' ').toLowerCase(),
+      haystack: [a.title, a.siteTitle || ''].join(' ').toLowerCase(),
     });
   }
   return items;
@@ -108,18 +108,22 @@ function search(query, limit, opts = {}) {
     if (wantLoader && String(it.loader || '').toLowerCase() !== wantLoader) continue;
     if (wantMc && !String(it.mc || '').toLowerCase().startsWith(wantMc)) continue;
     const title = it.title.toLowerCase();
+    const siteT = String(it.siteTitle || '').toLowerCase();
     const meta = [it.series, it.seriesName, it.loader, it.mc, String(it.chapter)].join(' ').toLowerCase();
     let hits = 0;
     let titleHits = 0;
     let weight = 0;
     for (const tok of tokens) {
       const inTitle = title.includes(tok);
+      const inSite = !inTitle && siteT !== '' && siteT.includes(tok);
       const inMeta = meta.includes(tok);
-      if (!inTitle && !inMeta) continue;
+      if (!inTitle && !inSite && !inMeta) continue;
       hits += 1;
       if (inTitle) {
         titleHits += 1;
         weight += 10;
+      } else if (inSite) {
+        weight += 5;
       } else {
         weight += 2;
       }
@@ -144,6 +148,7 @@ function search(query, limit, opts = {}) {
     java: item.java,
     chapter: item.chapter,
     title: item.title,
+    ...(item.siteTitle && item.siteTitle !== item.title ? { siteTitle: item.siteTitle } : {}),
     url: item.url,
   }));
   const titleTotal = scored.filter((x) => x.titleHits > 0).length;
@@ -429,7 +434,7 @@ server.registerTool('besson_tutorial_series', {
   }
   return text({
     meta,
-    chapters: (s.chapters || []).map((c) => ({ chapter: c.n, date: dateOf(c.url), title: c.title, url: c.url })),
+    chapters: (s.chapters || []).map((c) => ({ chapter: c.n, date: dateOf(c.url), title: c.title, ...(c.siteTitle && c.siteTitle !== c.title ? { siteTitle: c.siteTitle } : {}), url: c.url })),
   });
 });
 
@@ -893,18 +898,25 @@ const httpMode = process.argv.includes('--http');
 
 if (httpMode) {
   const port = Number(process.env.PORT || 3987);
-  const transports = new Map();
+  // 单会话模式：McpServer 只能 connect 一次 transport（SDK ≥1.x 重复 connect 会抛
+  // "Already connected to a transport"）。本地工具服务器用一条常驻 transport 即可，
+  // 客户端把首响应里的 mcp-session-id 带回来就行。
+  let shared = null;
+  let connecting = null;
   const httpServer = createServer(async (req, res) => {
-    const sessionId = req.headers['mcp-session-id'];
-    let transport = sessionId ? transports.get(sessionId) : undefined;
-    const isNew = !transport;
-    if (!transport) {
-      transport = new StreamableHTTPServerTransport({ sessionIdGenerator: () => randomUUID() });
-      await server.connect(transport);
-    }
     try {
-      await transport.handleRequest(req, res, req.body);
-      if (isNew && transport.sessionId) transports.set(transport.sessionId, transport);
+      if (!shared) {
+        if (!connecting) {
+          connecting = (async () => {
+            const t = new StreamableHTTPServerTransport({ sessionIdGenerator: () => randomUUID() });
+            await server.connect(t);
+            shared = t;
+            return t;
+          })();
+        }
+        await connecting;
+      }
+      await shared.handleRequest(req, res);
     } catch (err) {
       if (!res.headersSent) res.writeHead(500).end(String((err && err.message) || err));
       else res.end();
