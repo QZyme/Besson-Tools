@@ -6,8 +6,8 @@
 [![site](https://img.shields.io/badge/site-Tomorrow--Land-0078d7)](https://beishanair.github.io/)
 
 > 北山Besson（BeiShan_Besson）Minecraft 模组开发教程站 [Tomorrow-Land](https://beishanair.github.io/) 的检索体系：
-> **DSH 技能（skill）· MCP 服务器（mcp）· DSH 插件（plugin）** 三件套（v2.6.0，适配 DeepSeek Harness 0.3.0-rc.1+）
-> 数据同步日期：**2026-12-13**（站点文章 217 篇全覆盖：章节 212 + 独立文章 4 + 总汇页 1；标题按站点现状同步）
+> **DSH 技能（skill）· MCP 服务器（mcp）· DSH 插件（plugin）** 三件套（v2.7.0，适配 DeepSeek Harness 0.3.0-rc.1+）
+> 数据同步日期：**2026-12-13**（2026-12-14 复核：新增 0 / 下架 0 / 标题变化 0；站点文章 217 篇全覆盖：章节 212 + 独立文章 4 + 总汇页 1；标题按站点现状同步）
 > 站点：https://beishanair.github.io/ · 作者 B站：[@北山Besson](https://space.bilibili.com/489671468) · GitHub：[BeiShanair](https://github.com/BeiShanair)
 
 ## 目录结构
@@ -30,7 +30,7 @@ Besson-Tools/
 │   ├── preset-files/                #    整预设安装时需要的文件
 │   │   └── preset.yml               #    预设元数据（名称/描述）
 │   └── agent.cordis.yml.snippet     #    往现有预设追加插件行时复制此片段
-├── client.js                        #    ④ Web UI 左栏入口面板（bundle 客户端模块，实时数据，v2.4.2）
+├── client.js                        #    ④ Web UI 左栏面板（bundle 客户端模块，v2.7.0 四页签：总览 / 速查 / 工具 / 指南）
 └── tools/
     ├── index_data.json              # 教程索引数据（脚本与 MCP 服务器共用）
     ├── sync-data.mjs                # 站点数据更新脚本（重新生成 index_data.json / besson-tools.mjs）
@@ -115,7 +115,7 @@ HTTP 模式接入地址：`http://127.0.0.1:3987/mcp`（Streamable HTTP，会话
 2. 输入 GitHub 仓库地址：
    `https://github.com/QZyme/dsh-besson-tools`
    （或本仓库源码目录、或本包解压目录）
-3. 安装后（bundle 形态）重启或新开会话即可使用 9 个 `besson_*` 工具（7 个教程 + 2 个开发辅助），左上栏会出现「北山 Besson 模组助手」入口面板
+3. 安装后（bundle 形态）重启或新开会话即可使用 11 个 `besson_*` 工具（7 个教程 + 4 个开发辅助），左上栏会出现「北山 Besson 模组助手」入口面板
 
 > 注意：插件栏安装为**全局挂载**（所有会话可用）。若只想在 Besson 预设里使用，请用方式 B（预设行挂载）；两种方式不要同时启用，避免重复注册。
 
@@ -188,7 +188,7 @@ besson-tools.mjs    # ← 来自本包 dsh-plugin/
 系列字母：A=Fabric 1.20.1（Java 17）、B=Fabric 1.21.X（Java 21）、C=Forge 1.20.1（Java 17）、
 D=NeoForge 1.21.1（Java 21）、E=Fabric 26.1（Java 25）、F=NeoForge 26.1（待开）。
 
-> 提示：`besson_tutorial_index` 返回 `version` 字段（当前 2.4.1）与 `dataHealth`（正常 `totalChapters=212`），可确认运行版本与数据完好。
+> 提示：`besson_tutorial_index` 返回 `version` 字段（当前 2.7.0）与 `dataHealth`（正常 `totalChapters=212`），可确认运行版本与数据完好。
 
 ## 数据维护（站点更新后）
 
@@ -203,17 +203,17 @@ node tools/epic_skill.js          # 重新生成技能史诗章节（保留链�
 
 ## 故障排查（插件"检索不到内容/返回 0 条"）
 
-1. 用仓库 `dsh-plugin/besson-tools.mjs`（或 Release 最新 `besson-plugin-v2.4.2.zip`）
+1. 用仓库 `dsh-plugin/besson-tools.mjs`（或 Release 最新 `besson-plugin-v2.7.0.zip`）
    覆盖安装位置的文件：
    - 0.1.x 旧式预设：`~/.dsh/.agent-presets/<你的预设id>/besson-tools.mjs`
    - 0.2.1+ 本地包：`<本地包目录>/besson-tools.mjs`（profile 内 `dsh.profile.bundles`/dependencies 安装的副本）
 2. **重启 DSH**（预设常驻挂载会缓存旧文件，必须重启才加载新文件）
 3. 新会话 → 调 `besson_tutorial_index`，看返回的 **`dataHealth`**：
-   - `totalChapters = 190` 且 `sampleTitle` 是正常中文 → 数据完好
+   - `totalChapters = 212` 且 `sampleTitle` 是正常中文 → 数据完好
    - `totalChapters = 0` 或 `sampleTitle` 乱码（如 `寮€鍙戠幆澧?`）→ 安装时文件编码被破坏，覆盖上面的文件即可修复
 4. 再调 `besson_tutorial_lookup`（如 `query: "流体"`）→ 应命中 4 条
 
-> 提示：`besson_tutorial_lookup` 返回含 `indexed` 字段（正常应为 194），可即时确认数据是否加载。
+> 提示：`besson_tutorial_lookup` 返回含 `indexed` 字段（正常应为 216 = 212 章节 + 4 独立文章），可即时确认数据是否加载。
 
 ## 已知站点注意事项（内置在数据中）
 
@@ -224,6 +224,7 @@ node tools/epic_skill.js          # 重新生成技能史诗章节（保留链�
 - 最新版本：MC 26.2（26.1.1/26.1.2 已发）；Fabric Loader 0.19.3；NeoForge 26.1 于 2026-03 适配
 
 ## 版本历史
+- **v2.7.0**：Web 面板重做 —— 四页签「总览 / 速查 / 工具 / 指南」：总览（统计卡 + 系列分布柱状图（可点跳转系列）+ 数据新鲜度 + 快捷入口）、速查（**离线章节速查**：宿主新增 `GET /api/dsh-besson-tools/index` 路由下发 212 章索引，纯前端检索/按系列过滤/一键复制链接，断网也能用）、工具（工具调用统计 + 11 工具速查表）、指南（环境矩阵、26.1 环境要点、常见坑点、预设提示词一键复制、常用链接）。`besson_mod_scaffold`（插件 + MCP）与 `besson_mod_project` 对齐 26.1：MC 26.1.2 / Loader 0.19.3 / Loom 1.15-SNAPSHOT / Fabric API 0.151.0+26.1.2，26.1 起无 mappings/Yarn；修正 E 系列构建/映射元数据；SKILL.md 与 version-matrix.md 同步 26.1 事实。站点 2026-12-14 复核无新增。
 - **v2.6.0**：适配 DeepSeek Harness 0.3.0-rc.1——预设里 `dsh-tool-office` 已随 0.3 改名为 `dsh-tool-document`（否则「Besson 教程助手」预设组装失败）；`package.json` 增加 `engines.dsh: ^0.3.0-rc.1`；左栏面板主题变量改用 0.3 的 `--dsw-alias-label-* / border-l* / bg-layer-*`（保留旧名作回退，深浅色都能取到色）。站点数据复核（2026-12-13 实抓 217 篇，URL 集合与 v2.5 一致）：站点已把全部文章标题改成「标题 + 版本 + 加载器」形式，新增 `siteTitle` 字段保留站点原文，检索同时命中两者；修正 E 系列（Fabric 26.1）空缺元数据，应为缺 #9~#21（原数据误写为空）。MCP 修复 `--http` 模式二次 `server.connect()` 崩溃（SDK ≥1.x 只允许连接一个 transport）；`tools/plugin-test.mjs` 自建体检 fixture，不再依赖机器上残留的临时目录。
 - **v2.5.0**：插件包内置「Besson 教程助手」agent 预设（persona 工作流 + 11 工具集），**安装插件即自动出现**，无需手动改 profile；bundle patch 含预设定义（与本地同 id 预设重复时会自动跳过，不会重复注册）。
 - **v2.4.6**：plan/lookup 支持工程优先——`besson_tutorial_plan` 可传 `path`（工程目录自动识别系列）或 `series/loader/mcVersion`，主线不再按字母取 A；`besson_tutorial_lookup` 支持同样参数过滤/加权，count 区分标题直接命中与元数据命中（titleTotal/metaTotal）；主题词按章节标题打分（泛词不再误入）；MCP 同步 11 工具参数

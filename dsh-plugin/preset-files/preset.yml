@@ -1,4 +1,4 @@
-# 内置预设「Besson 教程助手」完整定义（v2.5.0 起随插件 bundle 自动挂载；此文件仅作参考/手动安装用）
+# 内置预设「Besson 教程助手」完整定义（v2.5.0 起随插件 bundle 自动挂载；此文件仅作参考/手动安装用；v2.7.0 同步描述）
 # 手动用法：把下面 - id: preset-besson 起的整段并入你自己 profile 的 cordis.patch.yml（注意只保留一份，避免 id 重复）。
 - id: preset-besson
   name: '@deepseek-ai/dsh-agent-preset'
@@ -6,7 +6,7 @@
     id: besson
     name: 'Besson 教程助手'
     description: '北山Besson 模组开发助手：教程检索、学习路线、版本对比、环境搭建、工程体检、迁移清单、骨架生成与中文映射（11
-      个工具，数据同步 2026-12-13，217 篇；适配 DSH 0.3）。'
+      个工具，数据同步 2026-12-13，217 篇；适配 DSH 0.3；Web 面板四页签 + 离线速查）。'
     order: 10
     plugins:
       - id: persona

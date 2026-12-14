@@ -13,8 +13,36 @@
 | Fabric 1.21.X | 1.21~1.21.1 | JDK 21 | Fabric Loader 0.19.x（当前 0.19.3） | Fabric Loom 1.7+ | Yarn (默认) | [Fabric MC之道](https://fabricmc.net/) |
 | Forge 1.20.1 | 1.20.1 | JDK 17 | MDK 46.0.14+ | ForgeGradle 6.x | Official (Mojmap) | [Forge MDK](https://files.minecraftforge.net/net/minecraftforge/forge/) |
 | NeoForge 1.21.1 | 1.21~1.21.1 | JDK 21 | NeoForge | ModDevGradle | Official (Mojmap) | [NeoForge](https://neoforged.net/) |
-| Fabric 26.1 | 26.1 | JDK 25（自 26.1 起 MC 改用 Java 25） | Fabric Loader（26.1 已支持） | Fabric Loom | Yarn | [Fabric MC之道](https://fabricmc.net/) |
+| Fabric 26.1 | 26.1.2（基准） | JDK 25（自 26.1 起 MC 改用 Java 25） | Fabric Loader 0.19.3 | Fabric Loom 1.15-SNAPSHOT | **无映射**（26.1 起官方名称，Yarn 已移除） | [Fabric MC之道](https://fabricmc.net/) |
 | NeoForge 26.1 | 26.1 | JDK 25（自 26.1 起 MC 改用 Java 25） | NeoForge（官方 2026-03 起已适配） | ModDevGradle | Official (Mojmap) | [NeoForge](https://neoforged.net/) |
+
+## Fabric 26.1 工程要点（E#1「开发环境配置」原文核实，2026-12-14）
+
+```properties
+# gradle.properties
+minecraft_version=26.1.2
+loader_version=0.19.3
+loom_version=1.15-SNAPSHOT
+fabric_api_version=0.151.0+26.1.2
+```
+
+```groovy
+// build.gradle —— 插件与依赖
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+```
+
+- **26.1 起 Minecraft 移除代码混淆**：没有 `mappings` / `yarn_mappings` 依赖行，Yarn 不再需要，直接使用官方名称（`net.minecraft.resources.Identifier`、`net.minecraft.core.registries.BuiltInRegistries`、`net.minecraft.core.Registry`）。
+- 入口：`net.fabricmc.api.ModInitializer`（客户端 `ClientModInitializer`）。
+- 注册：`Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "example_item"), item)`。
+- `fabric.mod.json`：`depends` 中 `fabricloader ">=0.19"`、`minecraft "26.1.2"`、`java ">=25"`、`fabric-api "*"`。
+- 旧写法（1.20.1 / 1.21.X 的 `mappings "net.fabricmc:yarn:..."` 与 `modImplementation`）不要照搬到 26.1。
 
 ## 关键链接
 
@@ -55,3 +83,4 @@
 - NeoForge 已于 2026-03 起适配 MC 26.1（官方新闻）
 - 教程站主线版本：Fabric 26.1、Forge 1.20.1、NeoForge 1.21.1、Fabric 1.20.1/1.21.X；NeoForge 26.1 系列尚未开更
 - 提示：版本矩阵中的“模板工具”链接均为官方源（fabricmc.net / files.minecraftforge.net / neoforged.net）
+- 2026-12-14 复核：教程站 217 篇文章无变化；E#1 工程已用 26.1.2 / Loader 0.19.3 / Loom 1.15-SNAPSHOT / Fabric API 0.151.0+26.1.2（无 Yarn 映射）。

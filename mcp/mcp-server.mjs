@@ -1,4 +1,4 @@
-// 北山Besson 教程检索 MCP 服务器（v2.6.0 · 适配 DeepSeek Harness 0.3.0-rc.1）
+// 北山Besson 教程检索 MCP 服务器（v2.7.0 · 适配 DeepSeek Harness 0.3.0-rc.1）
 // 用法：
 //   stdio（默认）: node mcp-server.mjs
 //   HTTP        : node mcp-server.mjs --http   （环境变量 PORT，默认 3987）
@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 
 // ── 数据加载 ──────────────────────────────────────────────────────────────
 function loadData() {
@@ -45,7 +45,7 @@ const SERIES_INFO = {
   B: { mc: '1.21.X', loader: 'Fabric', java: 'Java 21', jdk: '21', build: 'Gradle + fabric-loom', pkg: 'net.fabricmc（Yarn 映射）', modfile: 'fabric.mod.json', entrypoint: 'ModInitializer（main / client 入口点）', registry: 'Registry.register + 静态字段', events: 'fabric-events（回调注册）', datagen: 'FabricDataGenerator' },
   C: { mc: '1.20.1', loader: 'Forge', java: 'Java 17', jdk: '17', build: 'Gradle + ForgeGradle', pkg: 'net.minecraftforge（官方映射）', modfile: 'META-INF/mods.toml', entrypoint: '@Mod 主类 + IEventBus', registry: 'DeferredRegister + RegisterEvent', events: '@SubscribeEvent（Forge 事件总线）', datagen: 'GatherDataEvent' },
   D: { mc: '1.21.1', loader: 'NeoForge', java: 'Java 21', jdk: '21', build: 'Gradle + NeoGradle / ModDevGradle', pkg: 'net.neoforged（官方映射）', modfile: 'META-INF/neoforge.mods.toml', entrypoint: '@Mod 主类 + IEventBus', registry: 'DeferredRegister（DeferredHolder）', events: '@SubscribeEvent（NeoForge 事件总线）', datagen: 'GatherDataEvent' },
-  E: { mc: '26.1', loader: 'Fabric', java: 'Java 25', jdk: '25', build: 'Gradle + fabric-loom', pkg: 'net.fabricmc（Yarn 映射）', modfile: 'fabric.mod.json', entrypoint: 'ModInitializer（新版本 API 收缩期，以 E 系列首章为准）', registry: 'Registry.register + 静态字段', events: 'fabric-events', datagen: 'FabricDataGenerator' },
+  E: { mc: '26.1', loader: 'Fabric', java: 'Java 25', jdk: '25', build: 'Gradle + fabric-loom 1.15（26.1 起无 mappings 依赖）', pkg: 'net.fabricmc（26.1 起官方名称，无混淆/无需映射）', modfile: 'fabric.mod.json', entrypoint: 'ModInitializer（main / client 入口点）', registry: 'Registry.register + 静态字段', events: 'fabric-events', datagen: 'FabricDataGenerator' },
   F: { mc: '26.1', loader: 'NeoForge', java: 'Java 25', jdk: '25', build: 'Gradle + NeoGradle / ModDevGradle（26.1 适配 2026-03）', pkg: 'net.neoforged（官方映射）', modfile: 'META-INF/neoforge.mods.toml', entrypoint: '@Mod 主类 + IEventBus', registry: 'DeferredRegister（DeferredHolder）', events: '@SubscribeEvent（NeoForge 事件总线）', datagen: 'GatherDataEvent' },
 };
 
@@ -687,11 +687,25 @@ function scanProject(pathArg) {
   } else if (javaFiles.length) {
     issues.push('src/main/java 中未找到 @Mod 注解或 ModInitializer 入口类');
   }
+  // v2.7.0：MC 匹配放宽到「同主版本」（26.1.2 → E 的 26.1；1.21.4 → B 的 1.21.X），但必须加载器也一致；
+  // 找不到同加载器时不再回退到别的加载器（避免 Fabric 工程匹配到同版本的 NeoForge/Forge 系列）。
   let matched = null;
   if (info.minecraft && (info.buildPlugins || []).length) {
     const loader = info.buildPlugins[0];
-    const candidates = DATA.series.filter((s) => String(s.mc || '').toLowerCase().replace(/\.x$/, '') === String(info.minecraft).toLowerCase().replace(/\.x$/, '') || String(info.minecraft).startsWith('1.21'));
-    matched = candidates.find((s) => String(s.loader || '').toLowerCase() === loader) || candidates[0] || null;
+    const sm = String(info.minecraft).toLowerCase().replace(/\.x$/, '');
+    const candidates = DATA.series.filter((s) => {
+      const mc = String(s.mc || '').toLowerCase().replace(/\.x$/, '');
+      return mc === sm || mc.startsWith(sm + '.') || sm.startsWith(mc + '.');
+    });
+    matched = candidates.find((s) => String(s.loader || '').toLowerCase() === loader) || null;
+    if (!matched) {
+      if (candidates.length) {
+        issues.push('MC ' + info.minecraft + ' 的教程系列只有 ' + candidates.map((s) => s.id + '（' + s.loader + '）').join('、') + '，与工程加载器 ' + loader + ' 不匹配'
+          + (loader === 'neoforge' && String(info.minecraft).startsWith('26.1') ? '（F 系列 NeoForge 26.1 站内尚未开更）' : ''));
+      } else {
+        issues.push('MC 版本 ' + info.minecraft + ' 未匹配到教程系列（A 1.20.1 / B 1.21.X / C 1.20.1 Forge / D 1.21.1 / E 26.1 / F 26.1 待开）');
+      }
+    }
   }
   if (matched) {
     info.matchedSeries = { id: matched.id, name: matched.name, mc: matched.mc, loader: matched.loader, java: JAVA[matched.id] };
@@ -700,8 +714,8 @@ function scanProject(pathArg) {
     if (expectJava && actualJava && actualJava[1] !== expectJava) {
       issues.push('Java 工具链 ' + info.javaToolchain + ' 与站点预期 Java ' + expectJava + ' 不一致（' + matched.id + ' 系列）');
     }
-  } else if (info.minecraft) {
-    issues.push('MC 版本 ' + info.minecraft + ' 未匹配到教程系列（A 1.20.1 / B 1.21.X / C 1.20.1 Forge / D 1.21.1 / E 26.1 / F 26.1）');
+  } else if (info.minecraft && !(info.buildPlugins || []).length) {
+    issues.push('MC 版本 ' + info.minecraft + '：未识别到构建插件，无法匹配教程系列');
   }
   return {
     ...info,
@@ -843,9 +857,20 @@ function scaffoldFiles(args) {
     .replaceAll('__LICENSE__', 'MIT');
   const isFab = id === 'A' || id === 'B' || id === 'E';
   const jv = id === 'A' ? '17' : id === 'B' ? '21' : id === 'E' ? '25' : '21';
-  const mc = id === 'A' ? '1.20.1' : id === 'B' ? '1.21.1' : id === 'E' ? '26.1' : id === 'D' ? '1.21.1' : '1.20.1';
+  const mc = id === 'A' ? '1.20.1' : id === 'B' ? '1.21.1' : id === 'E' ? '26.1.2' : id === 'D' ? '1.21.1' : '1.20.1';
   const files = [];
-  if (isFab) {
+  if (id === 'E') {
+    // 26.1（E 系列）起 Minecraft 移除代码混淆：类名/方法名/字段名都是官方名称，不再有 mappings 依赖（Yarn R.I.P.），依赖用 implementation。
+    // 依据：教程 E#1 开发环境配置（minecraft_version=26.1.2 / loader_version=0.19.3 / loom_version=1.15-SNAPSHOT /
+    // fabric_api_version=0.151.0+26.1.2）与 Tutorial-Mod-26.1-Fab 仓库 import。
+    files.push(
+      { path: 'gradle.properties', content: fill(['minecraft_version=26.1.2', 'loader_version=0.19.3', 'loom_version=1.15-SNAPSHOT', 'fabric_api_version=0.151.0+26.1.2', 'org.gradle.jvmargs=-Xmx2G', 'org.gradle.configuration-cache=false', 'mod_version=0.0.1', 'maven_group=__GROUP__', 'archives_base_name=__ID__', 'mod_id=__ID__', 'mod_name=__NAME__'].join('\n')) },
+      { path: 'build.gradle', content: fill(['plugins {', '    id \'net.fabricmc.fabric-loom\' version "${loom_version}"', '    id \'maven-publish\'', '}', '', 'version = project.mod_version', 'group = project.maven_group', '', 'base { archivesName = project.archives_base_name }', '', 'repositories { }', '', 'dependencies {', '    minecraft "com.mojang:minecraft:${project.minecraft_version}"', '    // 26.1 起无需 mappings 行（没有 yarn / mojmap 选择）；loader 与 fabric-api 改用 implementation', '    implementation "net.fabricmc:fabric-loader:${project.loader_version}"', '    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"', '}', '', 'processResources {', '    inputs.property "version", project.version', '    filesMatching("fabric.mod.json") { expand "version": project.version }', '}', '', 'java {', '    withSourcesJar()', '    sourceCompatibility = JavaVersion.VERSION_' + jv, '    targetCompatibility = JavaVersion.VERSION_' + jv, '}'].join('\n')) },
+      { path: 'settings.gradle', content: fill(['pluginManagement { repositories {', "    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }", '    gradlePluginPortal()', '} }', 'rootProject.name = "__ID__"'].join('\n')) },
+      { path: 'src/main/java/__GROUPDIR__/__CLASS__.java', content: fill(['package __GROUP__;', '', 'import net.fabricmc.api.ModInitializer;', 'import org.apache.logging.log4j.LogManager;', 'import org.apache.logging.log4j.Logger;', '', 'public class __CLASS__ implements ModInitializer {', '    public static final String MOD_ID = "__ID__";', '    public static final Logger LOGGER = LogManager.getLogger(MOD_ID);', '', '    @Override', '    public void onInitialize() {', '        LOGGER.info("Hello Fabric world!");', '        // 26.1（E 系列）起所有类名/方法名/字段名都是官方名称（无混淆、无映射）。', '        // 注册物品见 E#2「第一个物品」：', '        //   import net.minecraft.core.Registry;', '        //   import net.minecraft.core.registries.BuiltInRegistries;', '        //   import net.minecraft.resources.Identifier;', '        //   Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "example_item"), item);', '        // 方块/实体同理（BuiltInRegistries.BLOCK / Registries.ENTITY_TYPE）。', '    }', '}'].join('\n')) },
+      { path: 'src/main/resources/fabric.mod.json', content: fill(['{', '  "schemaVersion": 1,', '  "id": "__ID__",', '  "version": "0.0.1",', '  "name": "__NAME__",', '  "environment": "*",', '  "entrypoints": { "main": [ "__GROUP__.__CLASS__" ] },', '  "depends": { "fabricloader": ">=0.19", "minecraft": "26.1.2", "java": ">=25", "fabric-api": "*" }', '}'].join('\n')) },
+    );
+  } else if (isFab) {
     files.push(
       { path: 'gradle.properties', content: fill(['minecraft_version=' + mc, 'yarn_mappings=' + mc + '+build.10', 'loader_version=0.16.14', 'fabric_version=0.92.2+1.20.1', 'mod_id=__ID__', 'mod_name=__NAME__', 'mod_version=0.0.1'].join('\n')) },
       { path: 'build.gradle', content: fill(["plugins { id 'fabric-loom' version '1.7-SNAPSHOT' }", 'version = project.mod_version', 'group = project.maven_group', 'dependencies {', '    minecraft "com.mojang:minecraft:${project.minecraft_version}"', '    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"', '    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"', '    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"', '}', 'java { sourceCompatibility = JavaVersion.VERSION_' + jv + ' }'].join('\n')) },

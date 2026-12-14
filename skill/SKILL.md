@@ -14,7 +14,8 @@ metadata:
 >
 > 所有教程均采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 许可
 >
-> **最后与站点同步校验:** 2026-12-13（文章总数 217：章节 212 + 独立文章 4 + 总汇页 1；站点 2026-12 起标题统一带「版本 + 加载器」后缀，插件用 `siteTitle` 保留原文）
+> **最后与站点同步校验:** 2026-12-14 复核（与 2026-12-13 相比：新增 0 / 下架 0 / 标题变化 0；文章总数 217：章节 212 + 独立文章 4 + 总汇页 1；站点 2026-12 起标题统一带「版本 + 加载器」后缀，插件用 `siteTitle` 保留原文）
+> **26.1 Fabric 新工具链（E#1 核实，2026-12-14）:** MC 26.1.2 · Fabric Loader 0.19.3 · Loom 1.15-SNAPSHOT · Fabric API 0.151.0+26.1.2 · JDK 25；**26.1 起无 mappings/Yarn**，`build.gradle` 用 `id 'net.fabricmc.fabric-loom'` + `implementation` 依赖
 
 使用本技能时，用户提到的需求对应到下方具体的教程系列和章节，可以直接输出对应的链接和指引。
 
@@ -43,11 +44,12 @@ metadata:
 | 1.20.1 | Forge | **17** | ForgeGradle | mods.toml | @Mod + IEventBus | DeferredRegister + RegisterEvent | @SubscribeEvent |
 | 1.21.X | Fabric | **21** | fabric-loom | fabric.mod.json | ModInitializer | Registry.register + 静态字段 | fabric-events |
 | 1.21.1 | NeoForge | **21** | NeoGradle / ModDevGradle | neoforge.mods.toml | @Mod + IEventBus | DeferredRegister(DeferredHolder) | @SubscribeEvent |
-| 26.1 | Fabric | **25** | fabric-loom | fabric.mod.json | ModInitializer（API 收缩期，以 E 系列为准） | Registry.register | fabric-events |
+| 26.1 | Fabric | **25** | fabric-loom 1.15 | fabric.mod.json | ModInitializer（API 收缩期，以 E 系列为准） | Registry.register | fabric-events |
 | 26.1 | NeoForge | **25** | NeoGradle / ModDevGradle | neoforge.mods.toml | @Mod + IEventBus | DeferredRegister | @SubscribeEvent |
 
 要点：
 - **JDK 严格对应**：1.20.1=17、1.21.x=21、26.1=25。装错 JDK 会在 Gradle 构建时类版本报错。
+- **26.1 Fabric 构建要点（E#1 原文核实，2026-12-14）**：`gradle.properties` → `minecraft_version=26.1.2`、`loader_version=0.19.3`、`loom_version=1.15-SNAPSHOT`、`fabric_api_version=0.151.0+26.1.2`；`build.gradle` → `plugins { id 'net.fabricmc.fabric-loom' version "${loom_version}" }`，依赖用 `implementation`（fabric-loader / fabric-api）；**26.1 起 Minecraft 移除代码混淆，没有 mappings 行、不需要 Yarn**，直接用官方名称。注册示例：`Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "example_item"), item)`（`Identifier` 在 `net.minecraft.resources`，`BuiltInRegistries` 在 `net.minecraft.core.registries`）。
 - 数据生成（datagen）：Forge/NeoForge 用 GatherDataEvent，Fabric 用 FabricDataGenerator；生成后记得复制到 src 目录。
 - 官方 GitHub 仓库（模板）：A/B/C 用 [TutorialMod-1.20.1](https://github.com/BeiShanair/TutorialMod-1.20.1)；D 用 [Tutorial-Mod-1.21.1-NeoForge](https://github.com/BeiShanair/Tutorial-Mod-1.21.1-NeoForge)；E 用 [Tutorial-Mod-26.1-Fab](https://github.com/BeiShanair/Tutorial-Mod-26.1-Fab)；F 待开（Tutorial-Mod-26.1-Neo 已建但站内无教程）。
 
@@ -65,6 +67,7 @@ metadata:
 
 **1.21.1 → 26.1**
 - JDK 21 → 25；构建工具链同步升级（Loom/NeoGradle 版本）。
+- **Fabric：Loom 升到 1.15-SNAPSHOT；移除 mappings / Yarn**（26.1 起游戏不再混淆，官方名称即最终名，`yarn_mappings` 行删掉）；依赖从 `modImplementation` 改为 `implementation`（fabric-loader 0.19.3 / fabric-api 0.151.0+26.1.2）。
 - 26.1 处于 API 收缩期，先以 E 系列（Fabric 26.1，30 篇已开：#1~#8、#22~#43）为参照，F 系列开更后以 F 为准。
 - 迁移最稳的路径：保留 1.20.1 项目 → 跑通 A 前 15 章 → 新建 1.21.1 工程（D）复刻 → 再上 26.1。
 
@@ -91,7 +94,7 @@ metadata:
 7. 流体/渲染的 RenderType 或模型 JSON 不匹配 → 方块透明/不渲染。
 8. 维度注册顺序错（worldgen 注册器、DimensionType 依赖顺序）→ 传送门进不去。
 9. REI/JEI 插件未注册 → 在配方查看器里看不到新机器/配方。
-10. Mixin 在开发环境用 Yarn 名、打包后要混淆映射名 → 线上失效（用 loom 的 remap 流程）。
+10. Mixin 在开发环境用 Yarn 名、打包后要混淆映射名 → 线上失效（用 loom 的 remap 流程；26.1 起无混淆、无映射，直接写官方名称即可）。
 
 ## 📚 生态速查
 
@@ -102,13 +105,13 @@ metadata:
 
 ## 🆘 常见问题（FAQ）
 
-- **站点总汇页（/2099/12/31/sum/）列表滞后？** 正常。以实际文章为准（工具 `besson_tutorial_index` 的 dataHealth 校验 202 章）。
+- **站点总汇页（/2099/12/31/sum/）列表滞后？** 正常。以实际文章为准（工具 `besson_tutorial_index` 的 dataHealth 校验 212 章）。
 - **C#22-27、D#13-24 找不到？** 本站未发布，非遗漏。B 无 #54（编号跳号）。F 系列（NeoForge 26.1）尚未开更。
 - **最新版本状态**：MC 26.2（26.1.1/26.1.2 已发，26.3 快照中）；Fabric Loader 0.19.3；NeoForge 26.1 于 2026-03 适配。
 - **工具返回空？** 先跑 `besson_tutorial_index` 看 dataHealth：totalChapters=212 且中文正常 = 数据正常；0 或乱码 = 文件编码损坏，重新安装技能包。
 - **想离线用？** 索引是预制的（index_data.json/内嵌），只有 `fetch` 抓正文需要联网。
 
-## 🛠 工具链（DSH 插件 / MCP，9 工具）
+## 🛠 工具链（DSH 插件 / MCP，11 工具）
 
 | 工具 | 用途 | 何时用 |
 |---|---|---|
@@ -181,14 +184,14 @@ metadata:
 | 用户目标 | 推荐系列 | 说明 |
 |----------|----------|------|
 | 完整跟一遍、最稳定 | **B** Fabric 1.21.X（56 章） | 唯一标“完整”的系列 |
-| 最新版本 | **E** Fabric 26.1（20 章） | Java 25，内容最新 |
+| 最新版本 | **E** Fabric 26.1（30 章） | Java 25，内容最新 |
 | 1.20.1 生态 + 深度内容 | **A** Fabric 1.20.1（55 章） | 含网络包/机器等进阶章节 |
 | NeoForge 路线 | **D** NeoForge 1.21.1（32 章） | 1.21.1 是目前 NeoForge 主流 |
 | Forge 路线 | **C** Forge 1.20.1 | 注意 #22~#27 缺失 |
 
 **④ 站点已知问题汇总（引用时注意纠正）：**
 
-- 教程总汇页（sum）部分章节列表滞后：26.1 与粒子部分仍显示“等待开行”、NeoForge 只列到 #12，**以实际文章为准**。
+- 教程总汇页（sum）部分章节列表滞后：26.1 与粒子部分仍显示“等待开行”、NeoForge 只列到 #12，**以实际文章为准**（2026-12-14 复核仍然如此：A 只列到 #50、C 只列到 #21、D 只列到 #12、E 与粒子仍显示“等待开行”）。
 - D39 矿物的世界生成，站点页面标题误标为“1.20.1”，实为 1.21.1。
 - 各系列章节号存在空缺：Forge C 缺 #22~#27；NeoForge D 缺 #13~#24；Fabric B 无 #54；Fabric A 的 “S1/S2 补充”实际为 #51/#52。
 
@@ -425,6 +428,8 @@ metadata:
 
 **Loader:** Fabric · **MC 版本:** 26.1（自 26.1 起 Minecraft 使用 **Java 25**）· **章节:** #1~#8、#22~#43（缺 #9~#21）
 
+> **26.1 环境（E#1 原文核实，2026-12-14）**：MC **26.1.2** · Fabric Loader **0.19.3** · Loom **1.15-SNAPSHOT** · Fabric API **0.151.0+26.1.2** · JDK 25。26.1 起 **没有 `mappings` / Yarn**：`build.gradle` 用 `plugins { id 'net.fabricmc.fabric-loom' version "${loom_version}" }`，依赖用 `implementation`（fabric-loader / fabric-api），不要照搬 1.20.1/1.21.X 的 `modImplementation` + `mappings`。详见 `references/version-matrix.md`。
+
 | # | 标题 | 链接 |
 |---|------|------|
 | 1 | 开发环境配置 | [→](https://beishanair.github.io/2026/05/27/fa261/start/) |
@@ -498,4 +503,4 @@ metadata:
 - 教程总汇页面: https://beishanair.github.io/2099/12/31/sum/
 
 > ℹ️ 提示：站点自带的「教程总汇」页面（sum）部分章节列表更新滞后（如 26.1 与粒子部分仍显示“等待开行”、NeoForge 只列到 #12），
-> 以上表格已按站点实际发布的文章核对（2026-10-03），并以实际文章为准。
+> 以上表格已按站点实际发布的文章核对（2026-12-14 复核，217 篇无变化），并以实际文章为准。

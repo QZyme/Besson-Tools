@@ -75,4 +75,17 @@ check(mapAll && mapAll.matched >= 20, 'mapping 全表 >= 20 条');
 check(mig.steps.length === 8 && mig.javaSteps === 'Java 17 → Java 21', 'migrate steps=' + mig.steps.length + ' java=' + mig.javaSteps);
 const proj = await call('besson_mod_project', { path: fixture });
 check(proj.matchedSeries && proj.matchedSeries.id === 'D' && proj.ok === true, 'project matched=' + (proj.matchedSeries && proj.matchedSeries.id));
+
+// v2.7.0：26.1 新工程（无 mappings / 无 Yarn）
+const scafE = await call('besson_mod_scaffold', { loader: 'fabric', mcVersion: '26.1.2', modId: 'mysword', name: 'My Sword' });
+check(scafE && scafE.ok === true && scafE.series === 'E', 'scaffold E 匹配 26.1.2');
+const gE = (scafE.files || []).find((f) => /gradle\.properties$/.test(f.path));
+const bE = (scafE.files || []).find((f) => /build\.gradle$/.test(f.path));
+check(!!gE && /minecraft_version=26\.1\.2/.test(gE.content) && /loader_version=0\.19\.3/.test(gE.content) && /loom_version=1\.15-SNAPSHOT/.test(gE.content) && /fabric_api_version=0\.151\.0\+26\.1\.2/.test(gE.content), 'scaffold E 版本 = 26.1.2 / 0.19.3 / 1.15-SNAPSHOT / 0.151.0+26.1.2');
+check(!!bE && !/^\s*mappings\s*"/m.test(bE.content) && !/yarn_mappings/.test(bE.content) && /id 'net\.fabricmc\.fabric-loom'/.test(bE.content) && /implementation "net\.fabricmc:fabric-loader/.test(bE.content), 'scaffold E 无 mappings 依赖，用 implementation');
+// v2.7.0：面板离线索引（宿主路由数据源）
+const tix = mod.getTutorialIndex();
+check(tix.version === '2.7.0' && tix.chapters.length === 212 && tix.standalones.length === 4 && tix.totalArticles === 217, 'getTutorialIndex 212 章 / 4 独立 / 217');
+check(tix.series.find((s) => s.id === 'E').chapters === 30, 'getTutorialIndex E=30');
+check(tix.chapters.some((c) => c.st === '开发环境配置 1.20 Fabric 长线教程计划'), 'getTutorialIndex 含 siteTitle');
 process.exitCode = fail ? 1 : 0;
