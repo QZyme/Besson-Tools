@@ -85,7 +85,7 @@ check(!!gE && /minecraft_version=26\.1\.2/.test(gE.content) && /loader_version=0
 check(!!bE && !/^\s*mappings\s*"/m.test(bE.content) && !/yarn_mappings/.test(bE.content) && /id 'net\.fabricmc\.fabric-loom'/.test(bE.content) && /implementation "net\.fabricmc:fabric-loader/.test(bE.content), 'scaffold E 无 mappings 依赖，用 implementation');
 // v2.7.0：面板离线索引（宿主路由数据源）
 const tix = mod.getTutorialIndex();
-check(tix.version === '2.7.0' && tix.chapters.length === 212 && tix.standalones.length === 4 && tix.totalArticles === 217, 'getTutorialIndex 212 章 / 4 独立 / 217');
+check(tix.version === '2.8.0' && tix.chapters.length === 212 && tix.standalones.length === 4 && tix.totalArticles === 217, 'getTutorialIndex 212 章 / 4 独立 / 217');
 check(tix.series.find((s) => s.id === 'E').chapters === 30, 'getTutorialIndex E=30');
 check(tix.chapters.some((c) => c.st === '开发环境配置 1.20 Fabric 长线教程计划'), 'getTutorialIndex 含 siteTitle');
 process.exitCode = fail ? 1 : 0;

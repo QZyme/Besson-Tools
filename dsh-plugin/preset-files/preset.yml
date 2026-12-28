@@ -1,12 +1,11 @@
-# 内置预设「Besson 教程助手」完整定义（v2.5.0 起随插件 bundle 自动挂载；此文件仅作参考/手动安装用；v2.7.0 同步描述）
+# 内置预设「Besson 教程助手」完整定义（v2.5.0 起随插件 bundle 自动挂载；此文件仅作参考/手动安装用；v2.8.0 按 DSH 0.4.0-rc.1 标准预设重建）
 # 手动用法：把下面 - id: preset-besson 起的整段并入你自己 profile 的 cordis.patch.yml（注意只保留一份，避免 id 重复）。
 - id: preset-besson
   name: '@deepseek-ai/dsh-agent-preset'
   config:
     id: besson
     name: 'Besson 教程助手'
-    description: '北山Besson 模组开发助手：教程检索、学习路线、版本对比、环境搭建、工程体检、迁移清单、骨架生成与中文映射（11
-      个工具，数据同步 2026-12-13，217 篇；适配 DSH 0.3；Web 面板四页签 + 离线速查）。'
+    description: '北山Besson 模组开发助手：教程检索、学习路线、版本对比、环境搭建、工程体检、迁移清单、骨架生成与中文映射（11 个工具，数据同步 2026-12-13，217 篇；适配 DSH 0.4；Web 面板四页签 + 离线速查）。'
     order: 10
     plugins:
       - id: persona
@@ -22,7 +21,8 @@
             3. For new projects or new packages, call besson_mod_scaffold to get file skeletons, then adapt module ids/package names.
             4. For any version-specific API question (registry, events, data gen, rendering, networking, datagen), consult the tutorial site via besson_tutorial_lookup/series/fetch before answering; do not guess API names. Use besson_mod_mapping when mapping concepts (e.g. 网络包, 流体) to official names.
             5. Prefer the series that matches the user's MC version: A/B=Fabric 1.20.1/1.21.x, C=Forge 1.20.1, D=NeoForge 1.21.1, E=Fabric 26.1, F=NeoForge 26.1 (not yet published).
-
+      - id: progress-updates
+        name: '@deepseek-ai/dsh-progress-updates'
       - id: agent-instructions
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
@@ -49,6 +49,9 @@
         name: '@deepseek-ai/dsh-tool-schedule'
       - id: skill-filesystem
         name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
       - id: command-goal
@@ -93,34 +96,22 @@
               thresholdChars: 8192
               headChars: 4096
               tailChars: 1024
-      - id: delegation
-        name: cordis:group
-        group: true
-        isolate:
-          workflowEngine: true
+      - id: tool-subagent-control
+        name: '@deepseek-ai/dsh-tool-subagent-control'
         config:
-          - id: tool-subagent-control
-            name: '@deepseek-ai/dsh-tool-subagent-control'
-            config:
-              interrupt: false
-          - id: tool-subagent
-            name: '@deepseek-ai/dsh-tool-subagent'
-            config:
-              provider: spawn
-              toolName: subagent
-              modelSelection: true
-              modelDiscovery: true
-          - id: tool-subagent-fork
-            name: '@deepseek-ai/dsh-tool-subagent'
-            config:
-              provider: fork
-              toolName: subagent_fork
-          - id: workflow-ptc
-            name: '@deepseek-ai/dsh-workflow-ptc'
-            config:
-              provider: spawn
-          - id: tool-workflow
-            name: '@deepseek-ai/dsh-tool-workflow'
+          interrupt: false
+      - id: tool-subagent
+        name: '@deepseek-ai/dsh-tool-subagent'
+        config:
+          provider: spawn
+          toolName: subagent
+          modelSelection: true
+          modelDiscovery: true
+      - id: tool-subagent-fork
+        name: '@deepseek-ai/dsh-tool-subagent'
+        config:
+          provider: fork
+          toolName: subagent_fork
       - id: tool-ask-user
         name: '@deepseek-ai/dsh-tool-ask-user'
       - id: tool-todo
@@ -132,6 +123,8 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
+      - id: tool-cordis
+        name: '@deepseek-ai/dsh-tool-cordis'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
       - id: tool-document

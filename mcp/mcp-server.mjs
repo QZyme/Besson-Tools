@@ -1,4 +1,4 @@
-// 北山Besson 教程检索 MCP 服务器（v2.7.0 · 适配 DeepSeek Harness 0.3.0-rc.1）
+// 北山Besson 教程检索 MCP 服务器（v2.8.0 · 适配 DeepSeek Harness 0.4.0-rc.1）
 // 用法：
 //   stdio（默认）: node mcp-server.mjs
 //   HTTP        : node mcp-server.mjs --http   （环境变量 PORT，默认 3987）
@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 
 // ── 数据加载 ──────────────────────────────────────────────────────────────
 function loadData() {

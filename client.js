@@ -1,5 +1,5 @@
-// 北山 Besson 模组开发助手 — Web UI 左栏入口面板（DSH 0.2.2+ / 0.3.x）
-// v2.7.0：四页签（概览 / 教程速查 / 工具与用量 / 环境与提示）；「教程速查」走宿主路由 /api/dsh-besson-tools/index 离线检索章节，
+// 北山 Besson 模组开发助手 — Web UI 左栏入口面板（DSH 0.4.x，向下兼容 0.3）
+// v2.8.0：适配 DSH 0.4.0-rc.1（面板四页签与宿主路由接口不变）。四页签（概览 / 教程速查 / 工具与用量 / 环境与提示）；「教程速查」走宿主路由 /api/dsh-besson-tools/index 离线检索章节，
 // 支持打开原文与复制链接、复制示例提示词；刷新按钮同时刷新使用统计。
 // 格式：window.__ModuleLoader__.load({ id: '<包名>', factory(require) { return { inject: ['slots'], apply(ctx) {...} } } })
 // 注意：不能 import Harness 客户端包；React 从浏览器模块表用 require('react') 取。节点语法必须是纯 JS（无 TS/JSX）。
@@ -141,7 +141,7 @@
       ]
 
       var SNAP = {
-        version: '2.7.0', synced: '2026-12-13', updatedAt: '2026-12-14',
+        version: '2.8.0', synced: '2026-12-13', updatedAt: '2026-12-14',
         totalArticles: 217, siteFound: 217, chapters: 212, standalone: 4,
         series: [
           { id: 'A', name: 'Fabric 1.20.1 长线教程计划', loader: 'Fabric', mc: '1.20.1', java: 'Java 17', count: 55, gaps: [] },
@@ -203,7 +203,7 @@
               if (!j || !Array.isArray(j.chapters)) throw new Error('bad payload')
               set({ data: j, loading: false, err: '' })
             })
-            .catch(function () { set({ data: null, loading: false, err: '速查索引端点不可达：请确认插件为 v2.7.0 且已重启 DSH（宿主路由 /api/dsh-besson-tools/index）。' }) })
+            .catch(function () { set({ data: null, loading: false, err: '速查索引端点不可达：请确认插件为 v2.8.0 且已重启 DSH（宿主路由 /api/dsh-besson-tools/index）。' }) })
         }, [])
         React.useEffect(function () { loadI() }, [loadI])
         return [s.data, s.loading, s.err, loadI]
@@ -515,7 +515,7 @@
               })
             ),
             h('div', { style: Object.assign({}, S.small, { marginTop: 10 }) },
-              '教程内容作者 BeiShan_Besson，CC BY-NC-SA 4.0；插件由 QZyme 维护，适配 DeepSeek Harness 0.3。')
+              '教程内容作者 BeiShan_Besson，CC BY-NC-SA 4.0；插件由 QZyme 维护，适配 DeepSeek Harness 0.4。')
           )
         )
       }
